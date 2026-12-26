@@ -1,0 +1,71 @@
+{
+  "candidateOnly": true,
+  "adopted": false,
+  "archiveSha256": "4c67ecc435018c76b67c4bef07d6e88149127af6f8267c7513f71c88ca2f05cf",
+  "packedFiles": 30,
+  "installedBytesMatchArchive": true,
+  "esmCjsConsumers": 18,
+  "strictEsmCjsTypes": "passed; skipLibCheck:false, DOM only; no Node ambient",
+  "auditVulnerabilities": 0,
+  "chromium": {
+    "browser": "Chromium",
+    "checks": [
+      "complete Unicode clear speech",
+      "one rewrite with independent recheck",
+      "bullying blocks",
+      "incomplete checker blocks",
+      "disabled checker blocks",
+      "fresh final authorization",
+      "rewrite permission stays current through final approval",
+      "timeout retains physical capacity",
+      "noncooperative work cannot accumulate",
+      "late settlement drains permit",
+      "disposal permanent",
+      "native abort signal",
+      "producer error remains private"
+    ],
+    "passed": 13,
+    "bundleBytes": 183413,
+    "externalRequests": 0,
+    "unhandledErrors": 0,
+    "syntheticModelPorts": true,
+    "realClassifierAccuracyQualified": false,
+    "fixtureOnly": true
+  },
+  "webkit": {
+    "browser": "WebKit",
+    "checks": [
+      "complete Unicode clear speech",
+      "one rewrite with independent recheck",
+      "bullying blocks",
+      "incomplete checker blocks",
+      "disabled checker blocks",
+      "fresh final authorization",
+      "rewrite permission stays current through final approval",
+      "timeout retains physical capacity",
+      "noncooperative work cannot accumulate",
+      "late settlement drains permit",
+      "disposal permanent",
+      "native abort signal",
+      "producer error remains private"
+    ],
+    "passed": 13,
+    "bundleBytes": 183413,
+    "externalRequests": 0,
+    "unhandledErrors": 0,
+    "syntheticModelPorts": true,
+    "realClassifierAccuracyQualified": false,
+    "fixtureOnly": true
+  },
+  "legacyEsmCjsRootsWithoutOptionalPeer": "passed; unchanged root/manifest bytes verified separately",
+  "sourceSha256": "a367377196af1f99cff9aa40383c2bf40d10a0d1ece01595d65bcea27603a3b2",
+  "testsBeforeSource": "missing-module red and rewrite-permission revocation red retained locally; fixed before green qualification",
+  "sourceUnitTests": 44,
+  "lcovNewRuntime": {
+    "lines": 100,
+    "functions": 100,
+    "branches": 94.08
+  },
+  "fullAuditVulnerabilities": 0,
+  "releasePublished": false
+}

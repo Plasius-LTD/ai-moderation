@@ -1,0 +1,1 @@
+{"name":"independent-checked-text-consumer","private":true,"type":"module","dependencies":{"@plasius/ai-moderation":"file:./adapter.tgz","@plasius/schema":"1.5.9"},"devDependencies":{"playwright-core":"1.66.1","esbuild":"0.28.1"}}

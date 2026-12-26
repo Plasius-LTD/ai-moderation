@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 - **Added**
-  - (placeholder)
+  - Optional mandatory checked-text controller with bounded model ports, complete safety checks, one faithful rewrite/recheck, fresh authorization and cancellation accounting.
 
 - **Changed**
   - (placeholder)
