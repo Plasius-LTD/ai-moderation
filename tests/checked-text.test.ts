@@ -146,4 +146,13 @@ describe('mandatory checked text', () => {
     expect(await controller.check(input)).toEqual({ status: 'blocked', reason: 'clock' }); await pause(1);
   });
 
+  it('revokes rewrite permission during rewriting and independent checking', async () => {
+    for (const revokedAt of [3, 4]) {
+      let authorizations = 0; let classifications = 0;
+      const { controller } = setup({ authorize: async () => ({ ...authorized, rewriteEnabled: ++authorizations !== revokedAt }), classify: async () => ++classifications === 1 ? result('profanity') : result(), rewrite: async () => JSON.stringify({ text: 'Clean replacement' }) });
+      expect(await controller.check(input)).toEqual({ status: 'blocked', reason: 'disabled' });
+      expect(authorizations).toBe(revokedAt);
+    }
+  });
+
 });

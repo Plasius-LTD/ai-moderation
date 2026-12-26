@@ -25,6 +25,7 @@ low severity. Every confidence must meet policy. Missing, extra, contradictory
 or malformed results block. Only mild (low/medium) profanity alone may receive
 one faithful rewrite when currently authorized. Candidate text must then pass a
 second complete independent check against the original and preserve meaning.
+Rewrite permission must remain enabled before recheck and at final approval.
 At most three model calls. Existing moderation decision policy is reused after
 complete validation. No dialogue generation is performed.
 
