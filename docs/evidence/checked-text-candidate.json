@@ -1,0 +1,69 @@
+{
+  "candidateOnly": true,
+  "adopted": false,
+  "archiveSha256": "10328b712a2b54e42c5241cb99307ee1dd9d68a089490fea0ffac0a0c7f41cd9",
+  "packedFiles": 29,
+  "installedBytesMatchArchive": true,
+  "esmCjsConsumers": 16,
+  "strictEsmCjsTypes": "passed; skipLibCheck:false, DOM only; no Node ambient",
+  "auditVulnerabilities": 0,
+  "chromium": {
+    "browser": "Chromium",
+    "checks": [
+      "complete Unicode clear speech",
+      "one rewrite with independent recheck",
+      "bullying blocks",
+      "incomplete checker blocks",
+      "disabled checker blocks",
+      "fresh final authorization",
+      "timeout retains physical capacity",
+      "noncooperative work cannot accumulate",
+      "late settlement drains permit",
+      "disposal permanent",
+      "native abort signal",
+      "producer error remains private"
+    ],
+    "passed": 12,
+    "bundleBytes": 183292,
+    "externalRequests": 0,
+    "unhandledErrors": 0,
+    "syntheticModelPorts": true,
+    "realClassifierAccuracyQualified": false,
+    "fixtureOnly": true
+  },
+  "webkit": {
+    "browser": "WebKit",
+    "checks": [
+      "complete Unicode clear speech",
+      "one rewrite with independent recheck",
+      "bullying blocks",
+      "incomplete checker blocks",
+      "disabled checker blocks",
+      "fresh final authorization",
+      "timeout retains physical capacity",
+      "noncooperative work cannot accumulate",
+      "late settlement drains permit",
+      "disposal permanent",
+      "native abort signal",
+      "producer error remains private"
+    ],
+    "passed": 12,
+    "bundleBytes": 183292,
+    "externalRequests": 0,
+    "unhandledErrors": 0,
+    "syntheticModelPorts": true,
+    "realClassifierAccuracyQualified": false,
+    "fixtureOnly": true
+  },
+  "legacyEsmCjsRootsWithoutOptionalPeer": "passed",
+  "sourceSha256": "a3d740fb2d7a12e168f230d36852e1cf8ba1607e53c1b9c28a405a0b868def9d",
+  "testsBeforeSource": "missing-module red retained locally; requirements-derived tests then implementation",
+  "sourceUnitTests": 43,
+  "lcovNewRuntime": {
+    "lines": 100,
+    "functions": 100,
+    "branches": 93.93
+  },
+  "fullAuditVulnerabilities": 0,
+  "releasePublished": false
+}

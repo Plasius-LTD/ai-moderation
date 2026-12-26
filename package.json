@@ -24,7 +24,17 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./checked-text": {
+      "import": {
+        "types": "./dist/checked-text.d.ts",
+        "default": "./dist/checked-text.js"
+      },
+      "require": {
+        "types": "./dist/checked-text.d.cts",
+        "default": "./dist/checked-text.cjs"
+      }
+    }
   },
   "scripts": {
     "build": "tsup",
@@ -73,7 +83,8 @@
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.1",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "@plasius/schema": "1.5.9"
   },
   "publishConfig": {
     "access": "public"
@@ -97,5 +108,13 @@
     "nanoid": "3.3.18",
     "postcss": "8.5.26",
     "minimatch": "^11.0.9"
+  },
+  "peerDependencies": {
+    "@plasius/schema": "^1.5.9"
+  },
+  "peerDependenciesMeta": {
+    "@plasius/schema": {
+      "optional": true
+    }
   }
 }

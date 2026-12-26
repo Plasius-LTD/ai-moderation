@@ -93,3 +93,40 @@ npm 11.5.1 or newer, uses the protected `production` environment and
 short-lived npm OIDC with provenance, and has no long-lived npm write-token
 fallback. Rollback disables CD; it never rewrites published package history.
 <!-- END PLASIUS RELEASE INTEGRITY -->
+
+## Mandatory checked text (optional)
+
+Import `createCheckedTextController` from `@plasius/ai-moderation/checked-text`
+and install its optional peer `@plasius/schema@^1.5.9`. The legacy root remains
+peer free and keeps its existing disabled-fallback behavior. The new controller
+requires explicit budgets and trusted authorization/classifier/rewriter ports:
+
+```ts
+import { createCheckedTextController } from '@plasius/ai-moderation/checked-text';
+
+const checker = createCheckedTextController({
+  maxTextUnits: 1024, maxContextEntries: 4, maxContextUnits: 2048,
+  maxResultUnits: 4096, maxActive: 2, operationMs: 10000, minConfidence: 0.9,
+}, { authorize, classify, rewrite }); // trusted host implementations
+const outcome = await checker.check({ text: incomingText, context: [] }, signal);
+if (outcome.status === 'approved') {
+  // Reauthorize and persist an immutable event before delivery.
+}
+checker.dispose();
+```
+
+Authorization must return exactly three booleans: `allowed`,
+`moderationEnabled`, `rewriteEnabled`. Model ports receive frozen versioned
+requests (`system`, JSON-quoted `payload`, `stage`, `promptVersion`) and an abort
+signal. Return bounded JSON text using the complete four-category contract in
+the [design](./docs/design/checked-text.md). Missing, uncertain or unsafe results
+block. Mild profanity alone may be faithfully rewritten once, independently
+rechecked and approved only with preserved meaning and fresh authorization.
+
+Blocked outcomes contain only fixed reasons. No telemetry, network, model or
+paid fallback is included. Timeout/abort does not release capacity until the
+underlying port settles; `activeCount()` reports that physical accounting.
+Hosts must reauthorize account, audience, flags and lease at event commit and
+every synthesis/retrieval. Approval is not an API credential; synthesis should
+accept event IDs, never arbitrary client text or client approval claims.
+Classifier accuracy and acoustic/device behavior require separate evaluation.
