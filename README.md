@@ -87,8 +87,9 @@ protected `main`. The job verifies that the prepared commit is still the
 current main commit and has an exact successful `ci.yml` push result before it
 mutates release state. Pull-request package CI runs on GitHub-hosted capacity;
 trusted pushes to `main` pass hosted admission and then run on the explicitly
-allowlisted `Public CI - Quarantined` company-managed runner group. npm publication runs on
-GitHub-hosted Node.js 24 with
+allowlisted `Public CI - Quarantined` company-managed runner group with Linux
+x64 labels. Verify the exact main build job's reported runner group before
+preparing an npm release. npm publication runs on GitHub-hosted Node.js 24 with
 npm 11.5.1 or newer, uses the protected `production` environment and
 short-lived npm OIDC with provenance, and has no long-lived npm write-token
 fallback. Rollback disables CD; it never rewrites published package history.
