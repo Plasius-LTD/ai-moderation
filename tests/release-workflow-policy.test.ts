@@ -13,10 +13,14 @@ const ciWorkflow = readFileSync(
 
 describe("npm release trust boundary", () => {
   it("runs pull requests on hosted capacity and trusted main on approved runners", () => {
-    expect(ciWorkflow).toContain("runs-on: ubuntu-latest");
-    expect(ciWorkflow).toContain("fromJSON(github.event_name == 'pull_request'");
-    expect(ciWorkflow).toContain('["ubuntu-latest"]');
-    expect(ciWorkflow).toContain('["self-hosted","Linux","X64"]');
+    const pullRequestJob = ciWorkflow.match(/^ {2}build-test:\n(?:^ {4}.*\n|^\n)*/mu)?.[0];
+    const mainJob = ciWorkflow.match(/^ {2}build-test-main:\n(?:^ {4}.*\n|^\n)*/mu)?.[0];
+    expect(pullRequestJob).toMatch(/^ {4}runs-on: ubuntu-latest$/mu);
+    expect(pullRequestJob).toContain("github.event.pull_request.head.repo.full_name == github.repository");
+    expect(mainJob).toContain("github.event_name != 'pull_request'");
+    expect(mainJob).toMatch(
+      /^ {4}runs-on:\n {6}group: Public CI - Quarantined\n {6}labels: \[self-hosted, Linux, X64\]$/mu,
+    );
     expect(ciWorkflow).toContain("needs: trusted_head");
     expect(
       ciWorkflow.match(/uses: \.\/\.github\/actions\/package-ci/gu),

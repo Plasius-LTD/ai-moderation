@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - (placeholder)
 
 - **Fixed**
-  - (placeholder)
+  - Route trusted main CI through the approved public runner group before npm release qualification (#37).
 
 - **Security**
   - (placeholder)
