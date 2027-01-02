@@ -13,8 +13,15 @@ export interface ReciprocalUtteranceTable {
   readonly version: 'reciprocal-utterances/1';
   readonly summary: ReciprocalLexiconSummary;
 }
-type Captured = Readonly<{ mode: 'lexical' | 'exact-utterance'; forward: ReadonlyMap<string,string>; reverse: ReadonlyMap<string,string> }>;
-const captured = new WeakMap<ReciprocalLexicon | ReciprocalUtteranceTable,Captured>();
+/** Explicitly reviewed recognition spellings; no runtime normalization or grammar. */
+export interface ReviewedSpeechSurfaceTable {
+  readonly version: 'reviewed-speech-surfaces/1';
+  readonly reviewedAliases: number;
+}
+type ReciprocalPairs = Readonly<{ forward: ReadonlyMap<string,string>; reverse: ReadonlyMap<string,string>; sourceKeys: ReadonlySet<string> }>;
+type Captured = Readonly<{ mode: 'lexical' | 'exact-utterance' } & ReciprocalPairs>
+  | Readonly<{ mode: 'speech-surface'; aliases: ReadonlyMap<string,string> } & ReciprocalPairs>;
+const captured = new WeakMap<ReciprocalLexicon | ReciprocalUtteranceTable | ReviewedSpeechSurfaceTable,Captured>();
 const maxEntries = 10000;
 const maxEntryUnits = 128;
 const lexical = /^[a-z]+(?:-[a-z]+)*$/;
@@ -52,7 +59,7 @@ function reciprocal(forward: unknown, reverse: unknown, admissible: (value: stri
     supported.set(source,target); inverse.set(target,source);
   }
   const summary = Object.freeze({forwardEntries:fwd.size,reverseEntries:rev.size,reciprocalEntries,supportedEntries:supported.size});
-  return {summary,forward:supported,reverse:inverse};
+  return {summary,forward:supported,reverse:inverse,sourceKeys:new Set([...fwd.keys(),...rev.values()])};
 }
 /** Capture two independent host-provided plain lexical maps; never synthesize an inverse.
  * Nonlexical entries remain in aggregate counts but cannot qualify a word.
@@ -79,19 +86,43 @@ export function createReciprocalUtteranceTable(forward: unknown, reverse: unknow
     return table;
   } catch { throw new TypeError('Invalid reciprocal utterance table'); }
 }
+/** Capture a host's explicitly reviewed original-to-canonical surface list over
+ * an existing exact complete-utterance handle. Only a first ASCII capital or
+ * one terminal period (or both) can differ; never infer any unlisted alias.
+ * Mapping is used only after original independent moderation has passed.
+ * The host still owns acoustic/semantic qualification and provenance.
+ */
+export function createReviewedSpeechSurfaceTable(utterances: unknown, aliases: unknown): ReviewedSpeechSurfaceTable {
+  try {
+    const proof = getReciprocalLexicon(utterances);
+    if (proof?.mode !== 'exact-utterance') throw new TypeError();
+    const reviewed = capture(aliases);
+    if (!reviewed.size) throw new TypeError();
+    for (const [surface,canonical] of reviewed) {
+      if (!/^[a-z]+(?:[ -][a-z]+)*$/.test(canonical) || !proof.forward.has(canonical) || proof.sourceKeys.has(surface)) throw new TypeError();
+      const titled = canonical[0]!.toUpperCase() + canonical.slice(1);
+      if (surface !== titled && surface !== `${canonical}.` && surface !== `${titled}.`) throw new TypeError();
+    }
+    const table = Object.freeze({version:'reviewed-speech-surfaces/1' as const,reviewedAliases:reviewed.size});
+    captured.set(table,Object.freeze({mode:'speech-surface',forward:proof.forward,reverse:proof.reverse,sourceKeys:proof.sourceKeys,aliases:reviewed}));
+    return table;
+  } catch { throw new TypeError('Invalid reviewed speech surface table'); }
+}
 /** Internal proof lookup; no untrusted callback or dictionary property reads on admission. */
 export function getReciprocalLexicon(value: unknown): Captured | undefined {
-  return value !== null && typeof value === 'object' ? captured.get(value as ReciprocalLexicon | ReciprocalUtteranceTable) : undefined;
+  return value !== null && typeof value === 'object' ? captured.get(value as ReciprocalLexicon | ReciprocalUtteranceTable | ReviewedSpeechSurfaceTable) : undefined;
 }
 /** Translate only explicit unique lexical word pairs and bound the intermediate.
  * Return reconstructed exact text or undefined, never a partially translated string.
  */
 export function reconstructReciprocalText(lexicon: Captured, text: string, maxUnits: number): string | undefined {
-  if (lexicon.mode === 'exact-utterance') {
-    const intermediate = lexicon.forward.get(text);
+  if (lexicon.mode !== 'lexical') {
+    const original = lexicon.mode === 'speech-surface' ? lexicon.aliases.get(text) : text;
+    if (original === undefined) return undefined;
+    const intermediate = lexicon.forward.get(original);
     if (intermediate === undefined || intermediate.length > maxUnits) return undefined;
     const restored = lexicon.reverse.get(intermediate);
-    return restored === text ? restored : undefined;
+    return restored === original ? restored : undefined;
   }
   const original = text.split(' ');
   const intermediate: string[] = [];
