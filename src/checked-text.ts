@@ -2,7 +2,7 @@ import { createSchema, field } from '@plasius/schema';
 import { parseStrictResultJson } from './strict-result-json.js';
 import { resolveAiModerationDecision, AI_MODERATION_FEATURE_FLAGS } from './index.js';
 import { getReciprocalLexicon, reconstructReciprocalText } from './reciprocal-lexicon.js';
-export { createReciprocalLexicon, createReciprocalUtteranceTable, type ReciprocalLexicon, type ReciprocalLexiconSummary, type ReciprocalUtteranceTable } from './reciprocal-lexicon.js';
+export { createReciprocalLexicon, createReciprocalUtteranceTable, createReviewedSpeechSurfaceTable, type ReviewedSpeechSurfaceTable, type ReciprocalLexicon, type ReciprocalLexiconSummary, type ReciprocalUtteranceTable } from './reciprocal-lexicon.js';
 
 /** Explicit resource policy. Invalid configuration throws a fixed TypeError.
  * String budgets use UTF-16 units; operationMs covers the entire operation.
@@ -182,6 +182,8 @@ export function createCheckedTextController(configuration: CheckedTextPolicy, po
     // A model rewrite cannot relabel an unsupported original into this domain.
     if (lexicon?.mode === 'exact-utterance' && reconstructReciprocalText(lexicon,input.text,policy.maxTextUnits) === undefined)
       return blocked('uncertain');
+    // Before original moderation, verify membership only, never map the bytes.
+    if (lexicon?.mode === 'speech-surface' && !lexicon.aliases.has(input.text)) return blocked('uncertain');
     const controller = new AbortController(); const context = Object.freeze({ signal: controller.signal });
     let previous = -Infinity; let deadline = Infinity; let pending = 0; let done = false; let reason: CheckedTextBlockReason | undefined;
     let rejectStop!: (error: Block) => void;
@@ -239,6 +241,9 @@ export function createCheckedTextController(configuration: CheckedTextPolicy, po
         await authority();
         approved = Object.freeze({ status: 'approved', text: input.text, rewritten: false, checks: 1 });
       } else {
+        // A reviewed recognition spelling must itself be clear. A model must
+        // never replace or relabel an unsafe original into an approved alias.
+        if (lexicon?.mode === 'speech-surface') return fail('unsafe');
         auth = await authority(); if (!auth.rewriteEnabled) return fail('disabled');
         const candidate = rewrittenText(await call(rewrite && (() => rewrite!(request('rewrite', input.text), context))), policy);
         auth = await authority(); if (!auth.rewriteEnabled) return fail('disabled');

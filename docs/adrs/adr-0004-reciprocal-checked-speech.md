@@ -61,3 +61,21 @@ clear check on the same physical operation, deadline, authority and capacity;
 no second rewrite or arbitrary translation is introduced. The host owns corpus
 provenance, semantic review and eventual TTS admission. Public fixtures use
 neutral synthetic strings, never game-specific vocabulary.
+
+
+### Explicit reviewed recognition spellings
+
+A separate `reviewed-speech-surfaces/1` handle references an existing exact
+utterance proof and independently reviewed, exact host-provided aliases. The
+construction rule only allows first ASCII letter capitalization and/or a
+single terminal period; it rejects differing words, unlisted forms, questions,
+emphasis and collisions with any source spelling, including unsupported
+entries. No generic runtime normalization, alias inference or productive
+grammar is provided. We check explicit membership before any model request,
+without retrieving a canonical mapping. The original bytes must receive a
+clear moderation result; model rewrites cannot create or repair an alias.
+Only then is canonical reciprocal English reconstructed and independently
+moderated with the original bytes retained for faithful-comparison context.
+The same operation deadline, capacity, authority and result bounds remain.
+This is not recognition-confidence calibration, language qualification, or
+host event/TTS permission; all remain separate and mandatory.

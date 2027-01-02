@@ -133,7 +133,7 @@ accept event IDs, never arbitrary client text or client approval claims.
 Classifier accuracy and acoustic/device behavior require separate evaluation.
 
 
-### Optional reciprocal checked speech (lexical admission only)
+### Optional reciprocal checked speech
 
 Checked classification and rewrite JSON is admitted with decoded-member
 uniqueness at every nesting level. Duplicate or escaped-equivalent field keys
@@ -161,13 +161,26 @@ occurs. Original and independent final moderation, authority, operation and
 result bounds stay unchanged. This does not change the lexical-only handle or
 authorize delivery.
 
+For individually reviewed recognition spellings, `createReviewedSpeechSurfaceTable(utterances, aliases)`
+accepts an existing exact utterance handle and a plain map of exact surface to
+canonical English. A spelling may differ only by capitalization of the first
+ASCII letter and/or one final period; no unlisted variant, case-folding,
+question, emphasis or changed words is accepted. An alias must have unique
+reviewed reciprocal canonical proof and not conflict with any source spelling.
+`reviewed-speech-surfaces/1` admits only its explicit surface list (not even
+unlisted canonical strings). The exact original bytes must pass moderation
+before mapping; rewrites are disallowed for this surface handle. The reciprocal
+canonical output receives its own independent classification under fresh
+host authority, retaining the original bytes for faithful comparison. This is
+recognition spelling admission, not STT confidence or semantic qualification.
+
 Use `controller.checkRoundTrip({text, context}, lexicon, signal)` explicitly
 when the host has approved the required corpus and budget. The ordinary
 `check` API is unchanged. The round-trip path checks the original text first
 (including the existing one faithful profanity rewrite and recheck when
 allowed), reconstructs exactly that approved text through both lexical maps,
 then checks it independently under fresh authority without a second rewrite.
-Unsupported text, including punctuation, unsupported names, unpaired terms,
+Unsupported text, including unreviewed punctuation, unsupported names, unpaired terms,
 or ambiguous codes, is blocked. The same operation deadline and physical
 capacity apply throughout; reserve for up to four model calls, rather than
 the ordinary check's three. No intermediate or rejected text is returned.

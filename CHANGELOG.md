@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Added**
   - Opt-in versioned exact complete-utterance reciprocal proof through the same
     checked-text controller; unsupported originals cannot be model-relabeled.
+  - Opt-in reviewed recognition spelling aliases for exact utterances; original
+    bytes must pass moderation before canonical mapping and independent final
+    checking, with no rewrite or inferred aliases.
 
 - **Changed**
   - (placeholder)
