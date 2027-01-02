@@ -166,7 +166,9 @@ accepts an existing exact utterance handle and a plain map of exact surface to
 canonical English. A spelling may differ only by capitalization of the first
 ASCII letter and/or one final period; no unlisted variant, case-folding,
 question, emphasis or changed words is accepted. An alias must have unique
-reviewed reciprocal canonical proof and not conflict with any source spelling.
+reviewed reciprocal canonical proof. A canonical-identical spelling may
+be explicitly listed, but a different alias must not conflict with any source
+spelling.
 `reviewed-speech-surfaces/1` admits only its explicit surface list (not even
 unlisted canonical strings). The exact original bytes must pass moderation
 before mapping; rewrites are disallowed for this surface handle. The reciprocal

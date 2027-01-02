@@ -7,7 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 - **Added**
-  - (placeholder)
+  - Explicit canonical-identical recognition spelling in reviewed reciprocal
+    speech-surface lists, with unchanged original and final checks.
 
 - **Changed**
   - (placeholder)
