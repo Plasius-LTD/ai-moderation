@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 - **Added**
+  - (placeholder)
+
+- **Changed**
+  - (placeholder)
+
+- **Fixed**
+  - (placeholder)
+
+- **Security**
+  - (placeholder)
+
+## [0.4.0] - 2027-01-02
+
+- **Added**
   - Opt-in versioned exact complete-utterance reciprocal proof through the same
     checked-text controller; unsupported originals cannot be model-relabeled.
   - Opt-in reviewed recognition spelling aliases for exact utterances; original
@@ -313,3 +327,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 [0.1.16]: https://github.com/Plasius-LTD/ai-moderation/releases/tag/v0.1.16
 [0.2.0]: https://github.com/Plasius-LTD/ai-moderation/releases/tag/v0.2.0
 [0.3.0]: https://github.com/Plasius-LTD/ai-moderation/releases/tag/v0.3.0
+[0.4.0]: https://github.com/Plasius-LTD/ai-moderation/releases/tag/v0.4.0
