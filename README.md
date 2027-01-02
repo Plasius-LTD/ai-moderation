@@ -135,6 +135,12 @@ Classifier accuracy and acoustic/device behavior require separate evaluation.
 
 ### Optional reciprocal checked speech (lexical admission only)
 
+Checked classification and rewrite JSON is admitted with decoded-member
+uniqueness at every nesting level. Duplicate or escaped-equivalent field keys
+are invalid responses, not a last-value selection. Existing result-unit,
+classification, faithful rewrite, independent final review and host authority
+limits remain unchanged.
+
 The checked-text subpath also exposes `createReciprocalLexicon(forward, reverse)`.
 Capture two independently authored, host-approved plain string maps; the
 in-process handle exposes only aggregate reciprocal/eligible counts. Only

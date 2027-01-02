@@ -73,6 +73,13 @@ describe('mandatory checked reciprocal word admission', () => {
     }
   });
 
+  it('rejects duplicate final findings even after an exact reciprocal reconstruction and original approval', async () => {
+    const ambiguous=findings().replace('"category":"threats","detected":false','"category":"threats","detected":true,"detected":false');
+    const classify=vi.fn<NonNullable<CheckedTextPorts['classify']>>().mockResolvedValueOnce(findings()).mockResolvedValueOnce(ambiguous);
+    expect(await fixture({classify}).controller.checkRoundTrip(input,createReciprocalLexicon(forward,reverse))).toEqual({status:'blocked',reason:'invalid-response'});
+    expect(classify).toHaveBeenCalledTimes(2);
+  });
+
   it('rejects no-pair corpus and forged lexicon before any model work; unknown syntax and bounded expansion fail closed', async () => {
     const {controller,classify}=fixture();
     const empty=createReciprocalLexicon({alpha:'token-a'},{'token-a':'different'});

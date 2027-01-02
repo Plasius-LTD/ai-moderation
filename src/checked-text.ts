@@ -1,4 +1,5 @@
 import { createSchema, field } from '@plasius/schema';
+import { parseStrictResultJson } from './strict-result-json.js';
 import { resolveAiModerationDecision, AI_MODERATION_FEATURE_FLAGS } from './index.js';
 import { getReciprocalLexicon, reconstructReciprocalText } from './reciprocal-lexicon.js';
 export { createReciprocalLexicon, type ReciprocalLexicon, type ReciprocalLexiconSummary } from './reciprocal-lexicon.js';
@@ -116,8 +117,7 @@ function captureInput(value: unknown, policy: CheckedTextPolicy) {
   return Object.freeze({ text: speech, context: Object.freeze(context) });
 }
 function parseResult(raw: unknown, policy: CheckedTextPolicy): unknown {
-  if (typeof raw !== 'string' || raw.length > policy.maxResultUnits) return fail('invalid-response');
-  try { return JSON.parse(raw); } catch { return fail('invalid-response'); }
+  try { return parseStrictResultJson(raw, policy.maxResultUnits); } catch { return fail('invalid-response'); }
 }
 function classification(raw: unknown, policy: CheckedTextPolicy): Finding[] {
   try {

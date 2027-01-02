@@ -66,6 +66,35 @@ describe('mandatory checked text', () => {
     for (const patch of [{ confidence: 0.7 }, { confidence: '0.99' }, { confidence: 2 }, { severity: 'unknown' }, { severity: 'critical' }, { detected: 'false' }, { category: 'other' }, { extra: true }]) cases.push(JSON.stringify({ ...valid, findings: [{ ...valid.findings[0], ...patch }, ...valid.findings.slice(1)] }));
     for (const value of cases) expect((await setup({ classify: async () => value }).controller.check(input)).status).toBe('blocked');
   });
+  it('rejects duplicate decoded classification members rather than approving the final conflicting finding', async () => {
+    const clear = result();
+    const duplicates = [
+      clear.replace('"category":"threats","detected":false','"category":"threats","detected":true,"detected":false'),
+      clear.replace('"category":"threats","detected":false',String.raw`"category":"threats","detect\u0065d":true,"detected":false`),
+      clear.replace('"preservesMeaning":true','"preservesMeaning":false,"preservesMeaning":true'),
+      clear.replace('"category":"threats"','"category":"bullying","category":"threats"'),
+      clear.replace('"confidence":0.99','"confidence":0.1,"confidence":0.99'),
+      clear.replace('"severity":"low"','"severity":"critical","severity":"low"'),
+    ];
+    for(const raw of duplicates) {
+      let rewrites=0;
+      expect(await setup({classify:async()=>raw,rewrite:async()=>{rewrites++;return '{}';}}).controller.check(input)).toEqual({status:'blocked',reason:'invalid-response'});
+      expect(rewrites).toBe(0);
+    }
+    const validEscaped=clear.replace('"detected"',String.raw`"detect\u0065d"`);
+    expect(await setup({classify:async()=>validEscaped}).controller.check(input)).toMatchObject({status:'approved',checks:1});
+  });
+  it('rejects ambiguous rewrite text before rechecking or returning it', async () => {
+    for(const raw of ['{"text":"first","text":"replacement"}',String.raw`{"text":"first","t\u0065xt":"replacement"}`]){
+      let calls=0;
+      const {controller}=setup({classify:async()=>++calls===1?result('profanity'):result(),rewrite:async()=>raw});
+      expect(await controller.check(input)).toEqual({status:'blocked',reason:'invalid-response'});
+      expect(calls).toBe(1);
+    }
+    let checks=0;
+    const quoted='A string containing "text": and { braces }';
+    expect(await setup({classify:async()=>++checks===1?result('profanity'):result(),rewrite:async()=>JSON.stringify({text:quoted})}).controller.check(input)).toEqual({status:'approved',text:quoted,rewritten:true,checks:2});
+  });
   it('bounds rewrite JSON and text', async () => {
     for (const value of ['{}', '[]', 'not json', JSON.stringify({ text: '' }), JSON.stringify({ text: 'a'.repeat(201) }), JSON.stringify({ text: 'Fine', extra: 1 }), JSON.stringify({ text: '\u0000' })]) {
       expect((await setup({ classify: async () => result('profanity'), rewrite: async () => value }).controller.check(input)).status).toBe('blocked');
