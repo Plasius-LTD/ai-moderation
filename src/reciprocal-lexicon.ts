@@ -87,8 +87,9 @@ export function createReciprocalUtteranceTable(forward: unknown, reverse: unknow
   } catch { throw new TypeError('Invalid reciprocal utterance table'); }
 }
 /** Capture a host's explicitly reviewed original-to-canonical surface list over
- * an existing exact complete-utterance handle. Only a first ASCII capital or
- * one terminal period (or both) can differ; never infer any unlisted alias.
+ * an existing exact complete-utterance handle. Canonical spelling may be
+ * explicitly reviewed; only a first ASCII capital or one terminal period
+ * (or both) can differ. Never infer any unlisted alias.
  * Mapping is used only after original independent moderation has passed.
  * The host still owns acoustic/semantic qualification and provenance.
  */
@@ -99,9 +100,9 @@ export function createReviewedSpeechSurfaceTable(utterances: unknown, aliases: u
     const reviewed = capture(aliases);
     if (!reviewed.size) throw new TypeError();
     for (const [surface,canonical] of reviewed) {
-      if (!/^[a-z]+(?:[ -][a-z]+)*$/.test(canonical) || !proof.forward.has(canonical) || proof.sourceKeys.has(surface)) throw new TypeError();
+      if (!/^[a-z]+(?:[ -][a-z]+)*$/.test(canonical) || !proof.forward.has(canonical) || (surface !== canonical && proof.sourceKeys.has(surface))) throw new TypeError();
       const titled = canonical[0]!.toUpperCase() + canonical.slice(1);
-      if (surface !== titled && surface !== `${canonical}.` && surface !== `${titled}.`) throw new TypeError();
+      if (surface !== canonical && surface !== titled && surface !== `${canonical}.` && surface !== `${titled}.`) throw new TypeError();
     }
     const table = Object.freeze({version:'reviewed-speech-surfaces/1' as const,reviewedAliases:reviewed.size});
     captured.set(table,Object.freeze({mode:'speech-surface',forward:proof.forward,reverse:proof.reverse,sourceKeys:proof.sourceKeys,aliases:reviewed}));

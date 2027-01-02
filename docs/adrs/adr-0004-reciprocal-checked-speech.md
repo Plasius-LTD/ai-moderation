@@ -67,10 +67,11 @@ neutral synthetic strings, never game-specific vocabulary.
 
 A separate `reviewed-speech-surfaces/1` handle references an existing exact
 utterance proof and independently reviewed, exact host-provided aliases. The
-construction rule only allows first ASCII letter capitalization and/or a
-single terminal period; it rejects differing words, unlisted forms, questions,
-emphasis and collisions with any source spelling, including unsupported
-entries. No generic runtime normalization, alias inference or productive
+construction rule allows an explicitly listed canonical-identical spelling
+and only first ASCII letter capitalization and/or a single terminal period
+as variations; it rejects differing words, unlisted forms, questions and
+emphasis. Different aliases cannot collide with any source spelling, including
+unsupported entries. No generic runtime normalization, alias inference or productive
 grammar is provided. We check explicit membership before any model request,
 without retrieving a canonical mapping. The original bytes must receive a
 clear moderation result; model rewrites cannot create or repair an alias.
