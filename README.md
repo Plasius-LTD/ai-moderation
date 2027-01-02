@@ -131,3 +131,31 @@ Hosts must reauthorize account, audience, flags and lease at event commit and
 every synthesis/retrieval. Approval is not an API credential; synthesis should
 accept event IDs, never arbitrary client text or client approval claims.
 Classifier accuracy and acoustic/device behavior require separate evaluation.
+
+
+### Optional reciprocal checked speech (lexical admission only)
+
+The checked-text subpath also exposes `createReciprocalLexicon(forward, reverse)`.
+Capture two independently authored, host-approved plain string maps; the
+in-process handle exposes only aggregate reciprocal/eligible counts. Only
+unique exact reciprocal lower-case ASCII word or hyphenated tokens qualify.
+It intentionally does not provide grammatical translation, guess a missing
+inverse, pass unknown words through, or publish a language corpus. A corpus
+with no eligible pairs is rejected before model work.
+
+Use `controller.checkRoundTrip({text, context}, lexicon, signal)` explicitly
+when the host has approved the required corpus and budget. The ordinary
+`check` API is unchanged. The round-trip path checks the original text first
+(including the existing one faithful profanity rewrite and recheck when
+allowed), reconstructs exactly that approved text through both lexical maps,
+then checks it independently under fresh authority without a second rewrite.
+Unsupported text, including punctuation, unsupported names, unpaired terms,
+or ambiguous codes, is blocked. The same operation deadline and physical
+capacity apply throughout; reserve for up to four model calls, rather than
+the ordinary check's three. No intermediate or rejected text is returned.
+
+The final approved text remains a proposal for host-authorized event commit
+and checked TTS, not a room or speech credential. The host must retain its
+existing recipient, consent, account, lease, budget and moderation controls.
+Translation alone does not guarantee safe speech. This narrow gate is not
+production language qualification. See [ADR0004](docs/adrs/adr-0004-reciprocal-checked-speech.md).

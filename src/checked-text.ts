@@ -1,5 +1,7 @@
 import { createSchema, field } from '@plasius/schema';
 import { resolveAiModerationDecision, AI_MODERATION_FEATURE_FLAGS } from './index.js';
+import { getReciprocalLexicon, reconstructReciprocalText } from './reciprocal-lexicon.js';
+export { createReciprocalLexicon, type ReciprocalLexicon, type ReciprocalLexiconSummary } from './reciprocal-lexicon.js';
 
 /** Explicit resource policy. Invalid configuration throws a fixed TypeError.
  * String budgets use UTF-16 units; operationMs covers the entire operation.
@@ -54,6 +56,15 @@ export interface CheckedTextController {
   /** Permanently reject new checks and signal active work; physical accounting drains on settlement. */
   dispose(): void;
 }
+/** Round-trip approval is still not a host delivery credential. Two or three
+ * classification checks; the existing optional rewrite is an additional model call. */
+export type CheckedRoundTripOutcome = Readonly<{ status: 'approved'; text: string; rewritten: boolean; checks: 2 | 3 }> | Readonly<{ status: 'blocked'; reason: CheckedTextBlockReason }>;
+export interface CheckedReciprocalTextController extends CheckedTextController {
+  /** Explicit experimental lexical proof with independent complete final check.
+   * A host must supply its own approved lexicon and reserve up to four model calls.
+   */
+  checkRoundTrip(input: unknown, lexicon: unknown, signal?: AbortSignal): Promise<CheckedRoundTripOutcome>;
+}
 /** Public versioned safety/faithful-rewrite instructions; payloads remain untrusted quoted data. */
 export const CHECKED_TEXT_PROMPTS = Object.freeze({
   version: 'checked-text/1' as const,
@@ -68,7 +79,7 @@ const classificationSchema = createSchema({ findings: field.array(field.object(r
 const rewriteSchema = createSchema({ text: field.string() }, 'checked-text-rewrite', { unknownFields: 'reject', schemaValidator: (_value, context) => !!context && !context.wasProvided('type') && !context.wasProvided('version') });
 class Block extends Error { constructor(readonly reason: CheckedTextBlockReason) { super(reason); } }
 const fail = (reason: CheckedTextBlockReason): never => { throw new Block(reason); };
-const blocked = (reason: CheckedTextBlockReason): CheckedTextOutcome => Object.freeze({ status: 'blocked', reason });
+const blocked = (reason: CheckedTextBlockReason): Extract<CheckedTextOutcome,{status:'blocked'}> => Object.freeze({ status: 'blocked', reason });
 
 // Capture only exact plain own-data records. Never evaluate caller accessors.
 function record(value: unknown, keys: readonly string[]): Record<string, unknown> {
@@ -143,11 +154,12 @@ function capturePolicy(value: CheckedTextPolicy): CheckedTextPolicy {
  * @param ports Trusted fresh authorization and model callbacks; no paid fallback.
  * @returns A controller with no storage, telemetry or delivery authority.
  * @throws TypeError with a fixed message when configuration/callbacks are invalid.
- * @remarks At most one rewrite and three model calls. Abort/deadline returns
+ * @remarks Regular checks use at most one rewrite and three model calls; the
+ * explicit reciprocal path adds at most one final classification. Abort/deadline returns
  * promptly but cannot preempt synchronous callbacks or release unsettled work.
  * Reauthorize approved-event commit, synthesis and retrieval in the host.
  */
-export function createCheckedTextController(configuration: CheckedTextPolicy, ports: CheckedTextPorts): CheckedTextController {
+export function createCheckedTextController(configuration: CheckedTextPolicy, ports: CheckedTextPorts): CheckedReciprocalTextController {
   const policy = capturePolicy(configuration);
   let authorize: CheckedTextPorts['authorize']; let classify: CheckedTextPorts['classify']; let rewrite: CheckedTextPorts['rewrite']; let now: () => number;
   try {
@@ -158,7 +170,8 @@ export function createCheckedTextController(configuration: CheckedTextPolicy, po
   } catch { throw new TypeError('Invalid checked-text configuration'); }
   let disposed = false;
   const active = new Set<(reason: CheckedTextBlockReason) => void>();
-  async function check(value: unknown, external?: AbortSignal): Promise<CheckedTextOutcome> {
+  type CapturedLexicon = NonNullable<ReturnType<typeof getReciprocalLexicon>>;
+  async function operate(value: unknown, external?: AbortSignal, lexicon?: CapturedLexicon): Promise<CheckedTextOutcome | CheckedRoundTripOutcome> {
     if (disposed) return blocked('disposed');
     if (external?.aborted) return blocked('aborted');
     if (active.size >= policy.maxActive) return blocked('capacity');
@@ -213,17 +226,35 @@ export function createCheckedTextController(configuration: CheckedTextPolicy, po
       if (result.resolvedDecision === 'redact') return 'rewrite';
       return fail('unsafe');
     }
-    async function execute(): Promise<CheckedTextOutcome> {
+    async function execute(): Promise<CheckedTextOutcome | CheckedRoundTripOutcome> {
       let auth = await authority();
       let rows = classification(await call(classify && (() => classify!(request('original', input.text), context))), policy);
-      if (decision(rows, input.text, auth) === 'allow') { await authority(); return Object.freeze({ status: 'approved', text: input.text, rewritten: false, checks: 1 }); }
-      auth = await authority(); if (!auth.rewriteEnabled) return fail('disabled');
-      const candidate = rewrittenText(await call(rewrite && (() => rewrite!(request('rewrite', input.text), context))), policy);
-      auth = await authority(); if (!auth.rewriteEnabled) return fail('disabled');
-      rows = classification(await call(classify && (() => classify!(request('recheck', candidate), context))), policy);
-      if (decision(rows, candidate, auth) !== 'allow') return fail('unsafe');
-      auth = await authority(); if (!auth.rewriteEnabled) return fail('disabled');
-      return Object.freeze({ status: 'approved', text: candidate, rewritten: true, checks: 2 });
+      let approved: Extract<CheckedTextOutcome, { status: 'approved' }>;
+      if (decision(rows, input.text, auth) === 'allow') {
+        await authority();
+        approved = Object.freeze({ status: 'approved', text: input.text, rewritten: false, checks: 1 });
+      } else {
+        auth = await authority(); if (!auth.rewriteEnabled) return fail('disabled');
+        const candidate = rewrittenText(await call(rewrite && (() => rewrite!(request('rewrite', input.text), context))), policy);
+        auth = await authority(); if (!auth.rewriteEnabled) return fail('disabled');
+        rows = classification(await call(classify && (() => classify!(request('recheck', candidate), context))), policy);
+        if (decision(rows, candidate, auth) !== 'allow') return fail('unsafe');
+        auth = await authority(); if (!auth.rewriteEnabled) return fail('disabled');
+        approved = Object.freeze({ status: 'approved', text: candidate, rewritten: true, checks: 2 });
+      }
+      if (!lexicon) return approved;
+      clock();
+      const reconstructed = reconstructReciprocalText(lexicon, approved.text, policy.maxTextUnits);
+      if (reconstructed === undefined) return fail('uncertain');
+      // Under the same overall operation and capacity, check the exact
+      // reconstructed English anew. Never rewrite after the round-trip.
+      auth = await authority();
+      if (approved.rewritten && !auth.rewriteEnabled) return fail('disabled');
+      rows = classification(await call(classify && (() => classify!(request('recheck', reconstructed), context))), policy);
+      if (decision(rows, reconstructed, auth) !== 'allow') return fail('unsafe');
+      auth = await authority();
+      if (approved.rewritten && !auth.rewriteEnabled) return fail('disabled');
+      return Object.freeze({ status: 'approved', text: reconstructed, rewritten: approved.rewritten, checks: approved.checks === 1 ? 2 : 3 });
     }
     try {
       deadline = clock() + policy.operationMs;
@@ -234,5 +265,24 @@ export function createCheckedTextController(configuration: CheckedTextPolicy, po
     } catch (error) { const why = error instanceof Block ? error.reason : 'unavailable'; stop(why); return blocked(why); }
     finally { done = true; clearTimeout(timer); external?.removeEventListener('abort', abort); release(); }
   }
-  return Object.freeze({ check, activeCount: () => active.size, dispose() { disposed = true; for (const stop of active) stop('disposed'); } });
+  async function check(value: unknown, external?: AbortSignal): Promise<CheckedTextOutcome> {
+    const result = await operate(value, external);
+    if (result.status === 'blocked') return result;
+    const checks = result.checks;
+    if (checks === 3) return blocked('invalid-response');
+    return Object.freeze({ ...result, checks });
+  }
+  async function checkRoundTrip(value: unknown, lexicon: unknown, external?: AbortSignal): Promise<CheckedRoundTripOutcome> {
+    if (disposed) return Object.freeze({ status: 'blocked', reason: 'disposed' });
+    if (external?.aborted) return Object.freeze({ status: 'blocked', reason: 'aborted' });
+    const captured = getReciprocalLexicon(lexicon);
+    if (!captured) return Object.freeze({ status: 'blocked', reason: 'invalid-input' });
+    if (!captured.forward.size) return Object.freeze({ status: 'blocked', reason: 'uncertain' });
+    const result = await operate(value, external, captured);
+    if (result.status === 'blocked') return result;
+    const checks = result.checks;
+    if (checks === 1) return blocked('invalid-response');
+    return Object.freeze({ ...result, checks });
+  }
+  return Object.freeze({ check, checkRoundTrip, activeCount: () => active.size, dispose() { disposed = true; for (const stop of active) stop('disposed'); } });
 }

@@ -1,0 +1,46 @@
+# ADR0004: Checked reciprocal text admission before interpersonal speech
+
+Status: Accepted design, Task80; existing Story site2644 / Feature2637 / Epic2636,
+inherited hearthward.family-playtest.enabled remains default-off.
+
+If two independently authored lexical dictionaries are incomplete, inconsistent
+or not mutual inverses, do not automatically invert or harmonize them, invent language,
+or let unsupported original text pass through. The reviewed lexicon, grammar,
+meaning-preserving translation and multilingual safety qualification remain
+host-owned prerequisites. No private dictionaries/words are distributed here.
+
+Introduce an optional host-neutral reciprocal word-admission contract in the
+existing checked-text subpath. Capture bounded plain own-data string maps
+separately; reject exotic/accessor/non-string values, do not infer a missing
+inverse. Only simple lower-case ASCII word/hyphen tokens with exact reciprocal
+and unique mapping in both maps are eligible. Exclude other lexical forms
+from admitted pairs and expose only aggregate eligibility counts. A lexicon
+with zero admitted pairs rejects before model work. The host is responsible
+for separating approved scalar lexical records from metadata, exact asset
+revision/authority, grammar, punctuation, names, dialect and corpus quality.
+This deterministic narrow contract is not a natural-language translator.
+
+Extend the existing controller with an explicit round-trip check, retaining
+the current check API and all default behavior. Classify original English
+before translation, permitting the existing faithful checked one-rewrite path
+only when authorized; translate the approved text through both explicitly
+supplied maps without unknown-term fallback and require byte-identical
+reconstructed English. Bound intermediate text by the existing text budget.
+Independently classify reconstructed English under fresh authority and
+require clear unchanged approval; no additional rewrite. The same existing
+physical capacity, monotonic deadline and signal govern the entire operation;
+at most four model calls for this optional path, up to three for original
+check/rewrite/recheck and one final check. Before use, host must budget all
+calls and maintain original speech restrictions. Block on unsupported,
+ambiguous, malformed, unsafe, uncertain, disabled, revoked, aborted or
+timed-out results without raw text or provider error. Only final approved
+English may enter the host's existing immutable room-event approval path.
+No TTS, transport, room membership, actor dispatch, grant or production
+activation is provided. Translation is not a safety guarantee.
+
+Requirements-first CPU tests use neutral synthetic lexical fixtures, actual
+checked controller with synthetic ports, independent complete findings, zero
+eligibility/unknown/alias controls, malformed dictionaries, original profanity
+rewrite and final profanity/revocation/abort/deadline/capacity. Test actual
+private corpus only outside public repo using aggregate counts; no sample
+phrases from it. Packed consumers and normal source CI remain required.

@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 - **Added**
-  - (placeholder)
+  - Optional bounded reciprocal lexical admission and independent final speech recheck in checked-text (#80).
 
 - **Changed**
   - (placeholder)
