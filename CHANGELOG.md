@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Added**
   - Explicit canonical-identical recognition spelling in reviewed reciprocal
     speech-surface lists, with unchanged original and final checks.
+  - Explicitly reviewed complete phrase title capitalization in the same
+    bounded speech-surface proof; no automatic case folding or all-caps aliases.
 
 - **Changed**
   - (placeholder)

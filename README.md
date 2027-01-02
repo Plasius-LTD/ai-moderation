@@ -164,7 +164,8 @@ authorize delivery.
 For individually reviewed recognition spellings, `createReviewedSpeechSurfaceTable(utterances, aliases)`
 accepts an existing exact utterance handle and a plain map of exact surface to
 canonical English. A spelling may differ only by capitalization of the first
-ASCII letter and/or one final period; no unlisted variant, case-folding,
+ASCII letter, explicit whole-phrase title capitalization of space-separated
+words (not all caps), and/or one final period; no unlisted variant, case-folding,
 question, emphasis or changed words is accepted. An alias must have unique
 reviewed reciprocal canonical proof. A canonical-identical spelling may
 be explicitly listed, but a different alias must not conflict with any source

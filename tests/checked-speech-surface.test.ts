@@ -45,6 +45,32 @@ describe('explicit reviewed speech surface',()=>{
   const final=vi.fn<NonNullable<CheckedTextPorts['classify']>>().mockResolvedValueOnce(findings()).mockResolvedValueOnce(findings('threats'));
   expect(await setup({classify:final}).controller.checkRoundTrip(input('fixture alpha'),selfOnly)).toEqual({status:'blocked',reason:'unsafe'});
  });
+ it('allows separately reviewed exact whole-phrase title spelling without inferring any capitalization',async()=>{
+  const table=createReviewedSpeechSurfaceTable(canonical,{'Fixture Alpha':'fixture alpha','Fixture Alpha.':'fixture alpha'});
+  const {controller,classify}=setup();
+  for(const surface of ['Fixture Alpha','Fixture Alpha.']){
+   classify.mockClear();
+   expect(await controller.checkRoundTrip(input(surface),table)).toEqual({status:'approved',text:'fixture alpha',rewritten:false,checks:2});
+   expect(classify.mock.calls.map(([q])=>[q.stage,JSON.parse(q.payload).text,JSON.parse(q.payload).original])).toEqual([['original',surface,surface],['recheck','fixture alpha',surface]]);
+  }
+  for(const surface of ['fixture alpha','Fixture alpha','Fixture alpha.','fixture Alpha','FIXTURE ALPHA','Fixture Alpha?','Fixture Alpha!','No Fixture Alpha','Fixture Alpha Fixture Beta','Fixture Beta'])
+   expect(await controller.checkRoundTrip(input(surface),table)).toEqual({status:'blocked',reason:'uncertain'});
+  for(const alias of [{'FIXTURE ALPHA':'fixture alpha'},{'fixture Alpha':'fixture alpha'},{'Fixture ALPHA':'fixture alpha'},{'Fixture Alpha?':'fixture alpha'},{'Fixture Alpha!':'fixture alpha'},{'Fixture Alpha':'fixture beta'},{'Fixture Unknown':'fixture alpha'}])
+   expect(()=>createReviewedSpeechSurfaceTable(canonical,alias)).toThrow('Invalid reviewed speech surface table');
+  const initials=createReciprocalUtteranceTable({'a b':'code'},{code:'a b'});
+  expect(()=>createReviewedSpeechSurfaceTable(initials,{'A B':'a b'})).toThrow('Invalid reviewed speech surface table');
+  expect(()=>createReviewedSpeechSurfaceTable(initials,{'A B.':'a b'})).toThrow('Invalid reviewed speech surface table');
+  const collided=createReciprocalUtteranceTable({'fixture alpha':'code a','Fixture Alpha':'code b'},{'code a':'fixture alpha','code b':'Fixture Alpha'});
+  expect(()=>createReviewedSpeechSurfaceTable(collided,{'Fixture Alpha':'fixture alpha'})).toThrow('Invalid reviewed speech surface table');
+  const unpaired=createReciprocalUtteranceTable({'fixture alpha':'code a','Fixture Alpha':'unpaired'},{'code a':'fixture alpha'});
+  expect(()=>createReviewedSpeechSurfaceTable(unpaired,{'Fixture Alpha':'fixture alpha'})).toThrow('Invalid reviewed speech surface table');
+  const reverseCollision=createReciprocalUtteranceTable({'fixture alpha':'code a'},{'code a':'fixture alpha','other code':'Fixture Alpha'});
+  expect(()=>createReviewedSpeechSurfaceTable(reverseCollision,{'Fixture Alpha':'fixture alpha'})).toThrow('Invalid reviewed speech surface table');
+  const original=vi.fn<NonNullable<CheckedTextPorts['classify']>>(async()=>findings('profanity'));
+  expect(await setup({classify:original}).controller.checkRoundTrip(input('Fixture Alpha'),table)).toEqual({status:'blocked',reason:'unsafe'});
+  const final=vi.fn<NonNullable<CheckedTextPorts['classify']>>().mockResolvedValueOnce(findings()).mockResolvedValueOnce(findings('threats'));
+  expect(await setup({classify:final}).controller.checkRoundTrip(input('Fixture Alpha'),table)).toEqual({status:'blocked',reason:'unsafe'});
+ });
  it('refuses unlisted case/period variants, questions, emphasis, compounds, negation, unknown and forged handles',async()=>{
   const table=reviewed(),{controller,classify}=setup();
   for(const phrase of ['fixture alpha','fixture alpha.','Fixture alpha','FIXTURE ALPHA.','Fixture alpha?','Fixture alpha!','No fixture alpha.','Fixture alpha. Fixture beta.',' Fixture alpha.','Fixture alpha. ','Fixture  alpha.','Fixture unknown.','Fixture beta.']){
