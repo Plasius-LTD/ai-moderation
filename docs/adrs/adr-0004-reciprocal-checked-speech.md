@@ -44,3 +44,20 @@ eligibility/unknown/alias controls, malformed dictionaries, original profanity
 rewrite and final profanity/revocation/abort/deadline/capacity. Test actual
 private corpus only outside public repo using aggregate counts; no sample
 phrases from it. Packed consumers and normal source CI remain required.
+
+### Separate exact complete-utterance proof
+
+The initial lexical bridge cannot express exact authored phrases whose ordering,
+inflection or spelling differs between languages. A separate opaque versioned
+`reciprocal-utterances/1` handle admits only exact complete source/target strings
+from two independently supplied host-reviewed maps; unique reciprocal mappings,
+the existing entry and output bounds, and no normalization or productive
+grammar are required. The lexical handle stays lexical-only. Exact utterance
+originals outside the reviewed domain are blocked before optional moderation
+work, never converted into a reviewed phrase by a model. A permitted original
+still requires original classification; any allowed faithful rewrite must also
+have exact reviewed proof. Reconstructed English receives a new independent
+clear check on the same physical operation, deadline, authority and capacity;
+no second rewrite or arbitrary translation is introduced. The host owns corpus
+provenance, semantic review and eventual TTS admission. Public fixtures use
+neutral synthetic strings, never game-specific vocabulary.

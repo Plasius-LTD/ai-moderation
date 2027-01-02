@@ -7,7 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 - **Added**
-  - (placeholder)
+  - Opt-in versioned exact complete-utterance reciprocal proof through the same
+    checked-text controller; unsupported originals cannot be model-relabeled.
 
 - **Changed**
   - (placeholder)

@@ -8,8 +8,13 @@ export interface ReciprocalLexiconSummary {
 export interface ReciprocalLexicon {
   readonly summary: ReciprocalLexiconSummary;
 }
-type Captured = Readonly<{ forward: ReadonlyMap<string,string>; reverse: ReadonlyMap<string,string> }>;
-const captured = new WeakMap<ReciprocalLexicon,Captured>();
+/** Explicit exact complete-utterance proof, never productive grammar. */
+export interface ReciprocalUtteranceTable {
+  readonly version: 'reciprocal-utterances/1';
+  readonly summary: ReciprocalLexiconSummary;
+}
+type Captured = Readonly<{ mode: 'lexical' | 'exact-utterance'; forward: ReadonlyMap<string,string>; reverse: ReadonlyMap<string,string> }>;
+const captured = new WeakMap<ReciprocalLexicon | ReciprocalUtteranceTable,Captured>();
 const maxEntries = 10000;
 const maxEntryUnits = 128;
 const lexical = /^[a-z]+(?:-[a-z]+)*$/;
@@ -35,6 +40,20 @@ function countTargets(map: ReadonlyMap<string,string>): Map<string,number> {
   for (const target of map.values()) counts.set(target,(counts.get(target) ?? 0) + 1);
   return counts;
 }
+function reciprocal(forward: unknown, reverse: unknown, admissible: (value: string)=>boolean) {
+  const fwd = capture(forward), rev = capture(reverse);
+  const fwdCounts = countTargets(fwd), revCounts = countTargets(rev);
+  const supported = new Map<string,string>(), inverse = new Map<string,string>();
+  let reciprocalEntries = 0;
+  for (const [source,target] of fwd) {
+    if (rev.get(target) !== source) continue;
+    reciprocalEntries++;
+    if (!admissible(source) || !admissible(target) || fwdCounts.get(target) !== 1 || revCounts.get(source) !== 1) continue;
+    supported.set(source,target); inverse.set(target,source);
+  }
+  const summary = Object.freeze({forwardEntries:fwd.size,reverseEntries:rev.size,reciprocalEntries,supportedEntries:supported.size});
+  return {summary,forward:supported,reverse:inverse};
+}
 /** Capture two independent host-provided plain lexical maps; never synthesize an inverse.
  * Nonlexical entries remain in aggregate counts but cannot qualify a word.
  * The host owns corpus provenance/authority, grammatical and semantic qualification.
@@ -42,29 +61,38 @@ function countTargets(map: ReadonlyMap<string,string>): Map<string,number> {
  */
 export function createReciprocalLexicon(forward: unknown, reverse: unknown): ReciprocalLexicon {
   try {
-    const fwd = capture(forward), rev = capture(reverse);
-    const fwdCounts = countTargets(fwd), revCounts = countTargets(rev);
-    const supported = new Map<string,string>(), inverse = new Map<string,string>();
-    let reciprocalEntries = 0;
-    for (const [source,target] of fwd) {
-      if (rev.get(target) !== source) continue;
-      reciprocalEntries++;
-      if (!lexical.test(source) || !lexical.test(target) || fwdCounts.get(target) !== 1 || revCounts.get(source) !== 1) continue;
-      supported.set(source,target); inverse.set(target,source);
-    }
-    const lexicon = Object.freeze({summary:Object.freeze({forwardEntries:fwd.size,reverseEntries:rev.size,reciprocalEntries,supportedEntries:supported.size})});
-    captured.set(lexicon,Object.freeze({forward:supported,reverse:inverse}));
+    const {summary,...pairs} = reciprocal(forward,reverse,value=>lexical.test(value));
+    const lexicon = Object.freeze({summary});
+    captured.set(lexicon,Object.freeze({mode:'lexical',...pairs}));
     return lexicon;
   } catch { throw new TypeError('Invalid reciprocal lexicon'); }
 }
+/** Opt-in exact, complete utterance pairs supplied by a host with reviewed
+ * source authority. No token composition, normalization, inferred inverse,
+ * productive morphology or language claim. Ambiguity remains unsupported.
+ */
+export function createReciprocalUtteranceTable(forward: unknown, reverse: unknown): ReciprocalUtteranceTable {
+  try {
+    const {summary,...pairs} = reciprocal(forward,reverse,value=>value.trim()===value);
+    const table = Object.freeze({version:'reciprocal-utterances/1' as const,summary});
+    captured.set(table,Object.freeze({mode:'exact-utterance',...pairs}));
+    return table;
+  } catch { throw new TypeError('Invalid reciprocal utterance table'); }
+}
 /** Internal proof lookup; no untrusted callback or dictionary property reads on admission. */
 export function getReciprocalLexicon(value: unknown): Captured | undefined {
-  return value !== null && typeof value === 'object' ? captured.get(value as ReciprocalLexicon) : undefined;
+  return value !== null && typeof value === 'object' ? captured.get(value as ReciprocalLexicon | ReciprocalUtteranceTable) : undefined;
 }
 /** Translate only explicit unique lexical word pairs and bound the intermediate.
  * Return reconstructed exact text or undefined, never a partially translated string.
  */
 export function reconstructReciprocalText(lexicon: Captured, text: string, maxUnits: number): string | undefined {
+  if (lexicon.mode === 'exact-utterance') {
+    const intermediate = lexicon.forward.get(text);
+    if (intermediate === undefined || intermediate.length > maxUnits) return undefined;
+    const restored = lexicon.reverse.get(intermediate);
+    return restored === text ? restored : undefined;
+  }
   const original = text.split(' ');
   const intermediate: string[] = [];
   let units = 0;

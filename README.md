@@ -149,6 +149,18 @@ It intentionally does not provide grammatical translation, guess a missing
 inverse, pass unknown words through, or publish a language corpus. A corpus
 with no eligible pairs is rejected before model work.
 
+For a host with separately reviewed complete phrases, the opt-in
+`createReciprocalUtteranceTable(forward, reverse)` returns an opaque
+`reciprocal-utterances/1` handle accepted by the same `checkRoundTrip` method.
+Both maps must independently contain the exact reciprocal, unique phrase.
+The original utterance must itself be in this table before moderation; an
+unreviewed original cannot be relabelled by a model rewrite. Any approved
+faithful rewrite must also have its own exact reviewed reciprocal. No
+normalization, token composition, productive grammar or inferred vocabulary
+occurs. Original and independent final moderation, authority, operation and
+result bounds stay unchanged. This does not change the lexical-only handle or
+authorize delivery.
+
 Use `controller.checkRoundTrip({text, context}, lexicon, signal)` explicitly
 when the host has approved the required corpus and budget. The ordinary
 `check` API is unchanged. The round-trip path checks the original text first
