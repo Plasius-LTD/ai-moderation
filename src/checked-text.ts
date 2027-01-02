@@ -2,7 +2,7 @@ import { createSchema, field } from '@plasius/schema';
 import { parseStrictResultJson } from './strict-result-json.js';
 import { resolveAiModerationDecision, AI_MODERATION_FEATURE_FLAGS } from './index.js';
 import { getReciprocalLexicon, reconstructReciprocalText } from './reciprocal-lexicon.js';
-export { createReciprocalLexicon, type ReciprocalLexicon, type ReciprocalLexiconSummary } from './reciprocal-lexicon.js';
+export { createReciprocalLexicon, createReciprocalUtteranceTable, type ReciprocalLexicon, type ReciprocalLexiconSummary, type ReciprocalUtteranceTable } from './reciprocal-lexicon.js';
 
 /** Explicit resource policy. Invalid configuration throws a fixed TypeError.
  * String budgets use UTF-16 units; operationMs covers the entire operation.
@@ -62,7 +62,8 @@ export interface CheckedTextController {
 export type CheckedRoundTripOutcome = Readonly<{ status: 'approved'; text: string; rewritten: boolean; checks: 2 | 3 }> | Readonly<{ status: 'blocked'; reason: CheckedTextBlockReason }>;
 export interface CheckedReciprocalTextController extends CheckedTextController {
   /** Explicit experimental lexical proof with independent complete final check.
-   * A host must supply its own approved lexicon and reserve up to four model calls.
+   * A host must supply its own approved lexical or exact complete-utterance proof
+   * and reserve up to four model calls.
    */
   checkRoundTrip(input: unknown, lexicon: unknown, signal?: AbortSignal): Promise<CheckedRoundTripOutcome>;
 }
@@ -177,6 +178,10 @@ export function createCheckedTextController(configuration: CheckedTextPolicy, po
     if (active.size >= policy.maxActive) return blocked('capacity');
     let input: ReturnType<typeof captureInput>;
     try { input = captureInput(value, policy); } catch { return blocked('invalid-input'); }
+    // Exact reviewed complete utterance domain is fixed before moderation.
+    // A model rewrite cannot relabel an unsupported original into this domain.
+    if (lexicon?.mode === 'exact-utterance' && reconstructReciprocalText(lexicon,input.text,policy.maxTextUnits) === undefined)
+      return blocked('uncertain');
     const controller = new AbortController(); const context = Object.freeze({ signal: controller.signal });
     let previous = -Infinity; let deadline = Infinity; let pending = 0; let done = false; let reason: CheckedTextBlockReason | undefined;
     let rejectStop!: (error: Block) => void;
